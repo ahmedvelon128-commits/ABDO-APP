@@ -1,11 +1,31 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import fs from 'fs';
 import path from 'path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+function githubPagesFallbackPlugin() {
+  return {
+    name: 'github-pages-spa-fallback',
+    closeBundle() {
+      const distDir = path.resolve(import.meta.dirname, 'dist');
+      const indexHtml = path.join(distDir, 'index.html');
+      const notFoundHtml = path.join(distDir, '404.html');
+      const noJekyllFile = path.join(distDir, '.nojekyll');
+      if (fs.existsSync(indexHtml)) {
+        fs.copyFileSync(indexHtml, notFoundHtml);
+      }
+      if (fs.existsSync(distDir) && !fs.existsSync(noJekyllFile)) {
+        fs.writeFileSync(noJekyllFile, '');
+      }
+    },
+  };
+}
+
 export default defineConfig(() => {
   return {
+    base: process.env.VITE_BASE_PATH || './',
     plugins: [
       react(),
       tailwindcss(),
@@ -19,7 +39,7 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          id: '/',
+          id: './',
           name: 'منصة المذاكرة الجامعية الشاملة',
           short_name: 'منصة المذاكرة',
           description:
@@ -30,23 +50,23 @@ export default defineConfig(() => {
           background_color: '#f8fafc',
           display: 'standalone',
           orientation: 'any',
-          start_url: '/',
-          scope: '/',
+          start_url: './',
+          scope: './',
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: './pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: './pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: './pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -59,7 +79,7 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          navigateFallback: '/index.html',
+          navigateFallback: 'index.html',
           navigateFallbackDenylist: [
             /^\/api\//,
             /^\/healthz$/,
@@ -102,6 +122,7 @@ export default defineConfig(() => {
           enabled: false,
         },
       }),
+      githubPagesFallbackPlugin(),
     ],
     resolve: {
       alias: {

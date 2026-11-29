@@ -705,6 +705,22 @@ Return ONLY a valid JSON object matching:
       })
     );
 
+    // Support relative ./assets/... requests when landing directly on nested SPA routes (e.g. /subject/law)
+    app.get(/^\/[^/]+\/assets\/(.+)$/, (req: Request, res: Response, next: NextFunction) => {
+      const assetRel = req.params[0];
+      if (!assetRel || assetRel.includes('..')) {
+        next();
+        return;
+      }
+      const assetPath = path.join(distDir, 'assets', assetRel);
+      if (fs.existsSync(assetPath)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        res.sendFile(assetPath);
+        return;
+      }
+      next();
+    });
+
     // Other public static files (icons, manifest, service worker)
     app.use(
       express.static(distDir, {

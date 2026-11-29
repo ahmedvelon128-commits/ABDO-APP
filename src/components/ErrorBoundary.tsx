@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, RotateCcw, Home } from 'lucide-react';
+import { getStudentHomeUrl } from '../utils/routing';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -31,9 +32,9 @@ export class ErrorBoundary extends React.Component<
   };
 
   handleGoHome = () => {
-    window.history.pushState({}, '', '/');
+    const homeUrl = getStudentHomeUrl();
     this.setState({ hasError: false, errorMessage: '' });
-    window.location.href = '/';
+    window.location.href = homeUrl;
   };
 
   render() {

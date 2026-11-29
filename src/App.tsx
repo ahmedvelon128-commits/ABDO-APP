@@ -10,6 +10,7 @@ import { NotFoundPage } from './components/NotFoundPage';
 import { AdminStudio } from './components/admin/AdminStudio';
 import { fetchPublishedSubjects, fetchPublishedLectures } from './firebase';
 import { buildMergedCatalog } from './utils/catalogStore';
+import { getRepoBasePath, isGitHubPagesHost, stripBasePath } from './utils/routing';
 import { Sparkles, BookMarked } from 'lucide-react';
 
 interface ParsedRoute {
@@ -23,7 +24,8 @@ function parseRoute(
   hash: string,
   validSubjectIds: Set<string>
 ): ParsedRoute {
-  const clean = pathname.replace(/\/+$/, '').toLowerCase() || '/';
+  const relativePath = stripBasePath(pathname);
+  const clean = relativePath.toLowerCase();
   const normalizedHash = hash.replace(/^#\/?/, '').replace(/\/+$/, '').toLowerCase();
   const params = new URLSearchParams(search);
   const adminParam = (params.get('admin') || params.get('panel') || params.get('mode') || '').toLowerCase();
@@ -53,7 +55,7 @@ function parseRoute(
     return { mode: 'student', subjectId: 'economics' };
   }
 
-  const match = pathname.replace(/\/+$/, '').match(/^\/subject\/([a-z0-9_\-]+)$/i);
+  const match = relativePath.match(/^\/subject\/([a-z0-9_\-]+)$/i);
   if (match && validSubjectIds.has(match[1])) {
     return { mode: 'student', subjectId: match[1] };
   }
@@ -146,14 +148,21 @@ export default function App() {
   }, [subjects]);
 
   const navigateToSubject = useCallback((id: SubjectId) => {
-    const targetPath = id === 'economics' ? '/' : `/subject/${id}`;
-    if (
-      window.location.pathname !== targetPath ||
-      window.location.search !== '' ||
-      window.location.hash !== ''
-    ) {
-      window.history.pushState({}, '', targetPath);
-      setCurrentPath(targetPath);
+    const repoBase = getRepoBasePath();
+    if (isGitHubPagesHost()) {
+      const targetUrl = id === 'economics' ? `${repoBase}/` : `${repoBase}/#/subject/${id}`;
+      window.history.pushState({}, '', targetUrl);
+      setCurrentPath(`${repoBase}/`);
+    } else {
+      const targetPath = id === 'economics' ? '/' : `/subject/${id}`;
+      if (
+        window.location.pathname !== targetPath ||
+        window.location.search !== '' ||
+        window.location.hash !== ''
+      ) {
+        window.history.pushState({}, '', targetPath);
+        setCurrentPath(targetPath);
+      }
     }
     setRouteMode('student');
     setActiveSubjectId(id);
@@ -164,8 +173,10 @@ export default function App() {
   }, []);
 
   const handleGoHome = useCallback(() => {
-    window.history.pushState({}, '', '/');
-    setCurrentPath('/');
+    const repoBase = getRepoBasePath();
+    const homeUrl = repoBase ? `${repoBase}/` : '/';
+    window.history.pushState({}, '', homeUrl);
+    setCurrentPath(homeUrl);
     setRouteMode('student');
     setActiveSubjectId('economics');
     setActiveLectureId(null);

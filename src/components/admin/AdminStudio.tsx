@@ -30,6 +30,7 @@ import {
   clearLocalPendingOverrides,
   hasLocalPendingChanges,
 } from '../../utils/catalogStore';
+import { getStudentHomeUrl, getAdminPanelUrl } from '../../utils/routing';
 import { SlideEditorModal } from './SlideEditorModal';
 import { QuickBulkPasteModal } from './QuickBulkPasteModal';
 import {
@@ -801,8 +802,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({
   };
 
   const copyLink = async (target: 'student' | 'admin') => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const url = target === 'admin' ? `${origin}/admin` : `${origin}/`;
+    const url = target === 'admin' ? getAdminPanelUrl() : getStudentHomeUrl();
     try {
       await navigator.clipboard.writeText(url);
       setCopiedTarget(target);
@@ -838,7 +838,8 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({
     0
   );
 
-  const originUrl = typeof window !== 'undefined' ? window.location.origin : '';
+  const studentHomeUrl = getStudentHomeUrl();
+  const adminPanelUrl = getAdminPanelUrl();
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
@@ -1736,7 +1737,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({
                         رابط لوحة التحكم المستقلة (خاص بك)
                       </div>
                       <div className="text-xs font-mono text-blue-700 truncate dir-ltr text-right mt-0.5">
-                        {originUrl}/admin
+                        {adminPanelUrl}
                       </div>
                     </div>
                     <button
@@ -1759,7 +1760,7 @@ export const AdminStudio: React.FC<AdminStudioProps> = ({
                         رابط تطبيق المذاكرة (للطلاب)
                       </div>
                       <div className="text-xs font-mono text-slate-700 truncate dir-ltr text-right mt-0.5">
-                        {originUrl}/
+                        {studentHomeUrl}
                       </div>
                     </div>
                     <button
