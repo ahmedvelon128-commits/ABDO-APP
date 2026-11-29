@@ -5,27 +5,101 @@ import path from 'path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-function githubPagesFallbackPlugin() {
+function resolveBasePath(): string {
+  const raw = process.env.VITE_BASE_PATH?.trim();
+  if (!raw || raw === './') return './';
+  const cleaned = raw.replace(/^\/+|\/+$/g, '');
+  return cleaned ? `/${cleaned}/` : '/';
+}
+
+function createGitHubPages404Html(configuredBase: string): string {
+  const explicitBase =
+    configuredBase && configuredBase !== './'
+      ? configuredBase.replace(/\/+$/, '')
+      : '';
+
+  return `<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>منصة المذاكرة الجامعية الشاملة | جاري التحويل...</title>
+    <script>
+      (function () {
+        var knownRoutes = { admin: 1, control: 1, subject: 1 };
+        var loc = window.location;
+        var explicitBase = ${JSON.stringify(explicitBase)};
+        var segments = loc.pathname.split('/').filter(Boolean);
+        var repoBase = explicitBase;
+        var routeSegments = segments.slice();
+
+        if (explicitBase) {
+          var baseSegs = explicitBase.split('/').filter(Boolean);
+          if (
+            baseSegs.length > 0 &&
+            segments.length >= baseSegs.length &&
+            segments[0].toLowerCase() === baseSegs[0].toLowerCase()
+          ) {
+            routeSegments = segments.slice(baseSegs.length);
+          }
+        } else if (
+          loc.hostname.toLowerCase().endsWith('.github.io') &&
+          segments.length > 0 &&
+          !knownRoutes[segments[0].toLowerCase()]
+        ) {
+          repoBase = '/' + segments[0];
+          routeSegments = segments.slice(1);
+        }
+
+        var routePath = routeSegments.join('/');
+        var target =
+          loc.origin +
+          repoBase +
+          '/' +
+          (loc.search || '') +
+          (routePath ? '#/' + routePath : loc.hash || '');
+
+        if (target !== loc.href) {
+          loc.replace(target);
+        }
+      })();
+    </script>
+  </head>
+  <body style="font-family:system-ui,sans-serif;text-align:center;padding:48px;color:#0f172a">
+    <p>جاري تحميل منصة المذاكرة الجامعية الشاملة...</p>
+  </body>
+</html>
+`;
+}
+
+function githubPagesFallbackPlugin(configuredBase: string) {
   return {
     name: 'github-pages-spa-fallback',
     closeBundle() {
       const distDir = path.resolve(import.meta.dirname, 'dist');
-      const indexHtml = path.join(distDir, 'index.html');
       const notFoundHtml = path.join(distDir, '404.html');
       const noJekyllFile = path.join(distDir, '.nojekyll');
-      if (fs.existsSync(indexHtml)) {
-        fs.copyFileSync(indexHtml, notFoundHtml);
-      }
-      if (fs.existsSync(distDir) && !fs.existsSync(noJekyllFile)) {
-        fs.writeFileSync(noJekyllFile, '');
+      if (fs.existsSync(distDir)) {
+        fs.writeFileSync(notFoundHtml, createGitHubPages404Html(configuredBase), 'utf8');
+        if (!fs.existsSync(noJekyllFile)) {
+          fs.writeFileSync(noJekyllFile, '');
+        }
       }
     },
   };
 }
 
 export default defineConfig(() => {
+  const base = resolveBasePath();
+  const assetPrefix = base === './' ? './' : base;
+
   return {
-    base: process.env.VITE_BASE_PATH || './',
+    base,
+    build: {
+      outDir: 'dist',
+      emptyOutDir: true,
+      chunkSizeWarningLimit: 1500,
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -39,7 +113,7 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          id: './',
+          id: assetPrefix,
           name: 'منصة المذاكرة الجامعية الشاملة',
           short_name: 'منصة المذاكرة',
           description:
@@ -50,23 +124,23 @@ export default defineConfig(() => {
           background_color: '#f8fafc',
           display: 'standalone',
           orientation: 'any',
-          start_url: './',
-          scope: './',
+          start_url: assetPrefix,
+          scope: assetPrefix,
           icons: [
             {
-              src: './pwa-192x192.png',
+              src: `${assetPrefix}pwa-192x192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: './pwa-512x512.png',
+              src: `${assetPrefix}pwa-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: './pwa-maskable-512x512.png',
+              src: `${assetPrefix}pwa-maskable-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -79,6 +153,7 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: ['**/404.html'],
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [
             /^\/api\//,
@@ -122,7 +197,7 @@ export default defineConfig(() => {
           enabled: false,
         },
       }),
-      githubPagesFallbackPlugin(),
+      githubPagesFallbackPlugin(base),
     ],
     resolve: {
       alias: {

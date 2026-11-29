@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
 import { SubjectId, Subject, LectureData } from './types';
 import { RightSidebar } from './components/RightSidebar';
 import { StudyToolbar } from './components/StudyToolbar';
@@ -7,11 +7,14 @@ import { SearchResultsView } from './components/SearchResultsView';
 import { SelectionTranslator } from './components/SelectionTranslator';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { NotFoundPage } from './components/NotFoundPage';
-import { AdminStudio } from './components/admin/AdminStudio';
 import { fetchPublishedSubjects, fetchPublishedLectures } from './firebase';
 import { buildMergedCatalog } from './utils/catalogStore';
 import { getRepoBasePath, isGitHubPagesHost, stripBasePath } from './utils/routing';
 import { Sparkles, BookMarked } from 'lucide-react';
+
+const AdminStudio = lazy(() =>
+  import('./components/admin/AdminStudio').then((m) => ({ default: m.AdminStudio }))
+);
 
 interface ParsedRoute {
   mode: 'student' | 'admin' | 'not_found';
@@ -216,12 +219,23 @@ export default function App() {
   if (routeMode === 'admin') {
     return (
       <>
-        <AdminStudio
-          subjects={subjects}
-          lectures={lectures}
-          onRefreshCatalog={loadCatalog}
-          onOpenStudentApp={(subId) => navigateToSubject(subId || 'economics')}
-        />
+        <Suspense
+          fallback={
+            <div
+              dir="rtl"
+              className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-slate-600 font-bold text-sm"
+            >
+              جاري تحميل لوحة التحكم المستقلة...
+            </div>
+          }
+        >
+          <AdminStudio
+            subjects={subjects}
+            lectures={lectures}
+            onRefreshCatalog={loadCatalog}
+            onOpenStudentApp={(subId) => navigateToSubject(subId || 'economics')}
+          />
+        </Suspense>
         <OfflineIndicator />
       </>
     );
