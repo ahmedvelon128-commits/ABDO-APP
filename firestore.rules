@@ -1,0 +1,193 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'ahmedvelon128@gmail.com'
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidSubject(data, subjectId) {
+      return data.keys().hasAll([
+        'id', 'nameAr', 'nameEn', 'code', 'color', 'badgeBg', 'badgeText',
+        'iconName', 'lecturesCount', 'description', 'displayOrder',
+        'isPublished', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'nameAr', 'nameEn', 'code', 'color', 'badgeBg', 'badgeText',
+        'iconName', 'lecturesCount', 'description', 'displayOrder',
+        'isPublished', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id is string && data.id == subjectId && data.id.size() >= 2 && data.id.size() <= 64 && data.id.matches('^[a-z0-9_\\-]+$') &&
+      data.nameAr is string && data.nameAr.size() >= 1 && data.nameAr.size() <= 120 &&
+      data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 120 &&
+      data.code is string && data.code.size() >= 2 && data.code.size() <= 32 &&
+      data.color is string && data.color.size() >= 1 && data.color.size() <= 80 &&
+      data.badgeBg is string && data.badgeBg.size() >= 1 && data.badgeBg.size() <= 80 &&
+      data.badgeText is string && data.badgeText.size() >= 1 && data.badgeText.size() <= 80 &&
+      data.iconName is string && data.iconName.size() >= 1 && data.iconName.size() <= 40 &&
+      data.lecturesCount is number && data.lecturesCount >= 0 && data.lecturesCount <= 500 &&
+      data.description is string && data.description.size() >= 1 && data.description.size() <= 500 &&
+      data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 100 &&
+      data.isPublished is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidLecture(data, lectureId) {
+      return data.keys().hasAll([
+        'id', 'subjectId', 'lectureNumber', 'title', 'titleAr',
+        'partInfo', 'description', 'slides', 'isPublished', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'subjectId', 'lectureNumber', 'title', 'titleAr',
+        'partInfo', 'description', 'slides', 'isPublished', 'createdAt', 'updatedAt'
+      ]) &&
+      data.id is string && data.id == lectureId && data.id.size() >= 2 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.subjectId is string && data.subjectId.size() >= 2 && data.subjectId.size() <= 64 && data.subjectId.matches('^[a-z0-9_\\-]+$') &&
+      data.lectureNumber is number && data.lectureNumber >= 1 && data.lectureNumber <= 200 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+      data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 200 &&
+      data.partInfo is string && data.partInfo.size() >= 1 && data.partInfo.size() <= 200 &&
+      data.description is string && data.description.size() >= 1 && data.description.size() <= 1000 &&
+      data.slides is list && data.slides.size() <= 60 && (data.slides.size() == 0 || data.slides[0] is map) &&
+      data.isPublished is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidStudyProgress(data, userId) {
+      return data.keys().hasAll([
+        'userId', 'activeSubjectId', 'lastSlideNumber', 'zoomPercent',
+        'bookmarkedTerms', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'userId', 'activeSubjectId', 'lastSlideNumber', 'zoomPercent',
+        'bookmarkedTerms', 'createdAt', 'updatedAt'
+      ]) &&
+      data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+      data.activeSubjectId is string && data.activeSubjectId.size() >= 2 && data.activeSubjectId.size() <= 64 && data.activeSubjectId.matches('^[a-z0-9_\\-]+$') &&
+      data.lastSlideNumber is number && data.lastSlideNumber >= 1 && data.lastSlideNumber <= 500 &&
+      data.zoomPercent is number && data.zoomPercent >= 100 && data.zoomPercent <= 250 &&
+      data.bookmarkedTerms is list && data.bookmarkedTerms.size() <= 50 && (data.bookmarkedTerms.size() == 0 || data.bookmarkedTerms[0] is string) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // Public catalog of university subjects (no login required to read published courses)
+    match /subjects/{subjectId} {
+      allow get: if isValidId(subjectId) && (existing().isPublished == true || isAdmin());
+      allow list: if existing().isPublished == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(subjectId) &&
+        isValidSubject(incoming(), subjectId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(subjectId) &&
+        isValidSubject(incoming(), subjectId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'nameAr', 'nameEn', 'code', 'color', 'badgeBg', 'badgeText',
+          'iconName', 'lecturesCount', 'description', 'displayOrder',
+          'isPublished', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(subjectId);
+    }
+
+    // Public published lectures (no login required to read published lectures)
+    match /lectures/{lectureId} {
+      allow get: if isValidId(lectureId) && (existing().isPublished == true || isAdmin());
+      allow list: if existing().isPublished == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(lectureId) &&
+        isValidLecture(incoming(), lectureId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/subjects/$(incoming().subjectId));
+
+      allow update: if isAdmin() &&
+        isValidId(lectureId) &&
+        isValidLecture(incoming(), lectureId) &&
+        incoming().id == existing().id &&
+        incoming().subjectId == existing().subjectId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'lectureNumber', 'title', 'titleAr', 'partInfo',
+          'description', 'slides', 'isPublished', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(lectureId);
+    }
+
+    // Optional per-user study progress (strictly isolated to owner, zero PII)
+    match /study_progress/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidStudyProgress(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidStudyProgress(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'activeSubjectId', 'lastSlideNumber', 'zoomPercent',
+          'bookmarkedTerms', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // Trusted admin registry (immutable from clients)
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

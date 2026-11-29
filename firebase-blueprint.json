@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "Subject": {
+      "title": "Subject",
+      "description": "An academic university course available on the study hub.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "nameAr": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "nameEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "color": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "badgeBg": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "badgeText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "iconName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "lecturesCount": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "displayOrder": {
+          "type": "number"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "nameAr",
+        "nameEn",
+        "code",
+        "color",
+        "badgeBg",
+        "badgeText",
+        "iconName",
+        "lecturesCount",
+        "description",
+        "displayOrder",
+        "isPublished",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Lecture": {
+      "title": "Lecture",
+      "description": "A structured university lecture containing slide content, bilingual explanations, and terminology.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "lectureNumber": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "titleAr": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "partInfo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "slides": {
+          "type": "array"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "subjectId",
+        "lectureNumber",
+        "title",
+        "titleAr",
+        "partInfo",
+        "description",
+        "slides",
+        "isPublished",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyProgress": {
+      "title": "StudyProgress",
+      "description": "Per-user reading preferences and progress synced across devices (contains zero PII).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activeSubjectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "lastSlideNumber": {
+          "type": "number"
+        },
+        "zoomPercent": {
+          "type": "number"
+        },
+        "bookmarkedTerms": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "activeSubjectId",
+        "lastSlideNumber",
+        "zoomPercent",
+        "bookmarkedTerms",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator marker document managed out-of-band.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/Subject" },
+      "description": "Publicly readable published university subjects; admin-only writes."
+    },
+    "/lectures/{lectureId}": {
+      "schema": { "$ref": "#/entities/Lecture" },
+      "description": "Publicly readable published lectures linked to a subject; admin-only writes."
+    },
+    "/study_progress/{userId}": {
+      "schema": { "$ref": "#/entities/StudyProgress" },
+      "description": "Optional per-user reading progress and zoom preferences, strictly private to the owner."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin lookup table; read-only for the authenticated admin."
+    }
+  }
+}

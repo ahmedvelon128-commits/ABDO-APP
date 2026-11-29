@@ -1,0 +1,6 @@
+{
+  "name": "منصة المذاكرة الجامعية الشاملة | University Study Hub",
+  "description": "تطبيق مذاكرة جامعي تفاعلي يضم مواد (العلوم السياسية، الرياضيات، المحاسبة، إدارة الأعمال، الاقتصاد، القانون) بشرح مطابق للأساتذة ومخططات تفاعلية وبنك أسئلة وبطاقات حفظ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
