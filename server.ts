@@ -695,6 +695,34 @@ Return ONLY a valid JSON object matching:
     const distDir = path.resolve(__dirname, 'dist');
     const indexHtmlPath = path.join(distDir, 'index.html');
 
+    // Also serve dist/ under /ABDO-APP when built with base '/ABDO-APP/' for GitHub Pages compatibility
+    app.use(
+      '/ABDO-APP/assets',
+      express.static(path.join(distDir, 'assets'), {
+        maxAge: '1y',
+        immutable: true,
+        fallthrough: false,
+      })
+    );
+    app.use(
+      '/ABDO-APP',
+      express.static(distDir, {
+        index: false,
+        setHeaders: (res, filePath) => {
+          if (
+            filePath.endsWith('sw.js') ||
+            filePath.endsWith('registerSW.js') ||
+            filePath.endsWith('manifest.webmanifest') ||
+            filePath.endsWith('index.html')
+          ) {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=86400');
+          }
+        },
+      })
+    );
+
     // Hashed assets get 1-year immutable cache (huge bandwidth & CPU savings at 3,000+ users)
     app.use(
       '/assets',

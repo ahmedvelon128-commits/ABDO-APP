@@ -7,7 +7,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 function resolveBasePath(): string {
   const raw = process.env.VITE_BASE_PATH?.trim();
-  if (!raw || raw === './') return './';
+  if (!raw) return '/ABDO-APP/';
+  if (raw === './') return './';
   const cleaned = raw.replace(/^\/+|\/+$/g, '');
   return cleaned ? `/${cleaned}/` : '/';
 }
@@ -16,7 +17,7 @@ function createGitHubPages404Html(configuredBase: string): string {
   const explicitBase =
     configuredBase && configuredBase !== './'
       ? configuredBase.replace(/\/+$/, '')
-      : '';
+      : '/ABDO-APP';
 
   return `<!doctype html>
 <html lang="ar" dir="rtl">
@@ -89,8 +90,8 @@ function githubPagesFallbackPlugin(configuredBase: string) {
   };
 }
 
-export default defineConfig(() => {
-  const base = resolveBasePath();
+export default defineConfig(({ command }) => {
+  const base = command === 'build' ? resolveBasePath() : '/';
   const assetPrefix = base === './' ? './' : base;
 
   return {
